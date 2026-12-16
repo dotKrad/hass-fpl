@@ -576,19 +576,23 @@ class FplMainRegionApiClient:
                 )
                 if response.status == 200:
                     response_json = await response.json()
-                    json_data = response_json["data"]
+                    json_data = response_json.get("data") or {}
 
-                    bill_periods = json_data["billPeriods"]
-                    if bill_periods:
-                        for bill_period in bill_periods:
-                            # We only care about the latest bill period.
-                            # It appears that 1 is the latest, with 2 being two months ago, etc.
-                            if int(bill_period["billPeriod"]) == 1:
-                                data["appliance_usage"] = bill_period
-                                break
+                    bill_periods = json_data.get("billPeriods") or []
+                    if not bill_periods:
+                        _LOGGER.debug(
+                            "Appliance usage response has no billPeriods for account %s",
+                            account,
+                        )
+                    for bill_period in bill_periods:
+                        # We only care about the latest bill period.
+                        # It appears that 1 is the latest, with 2 being two months ago, etc.
+                        if int(bill_period["billPeriod"]) == 1:
+                            data["appliance_usage"] = bill_period
+                            break
 
         except Exception as e:
-            _LOGGER.error(e)
+            _LOGGER.error("Error getting appliance usage data: %r", e)
 
         return data
 
